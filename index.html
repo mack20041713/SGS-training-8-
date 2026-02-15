@@ -1,0 +1,135 @@
+import React, { useState } from 'react';
+import { CheckCircle, ClipboardList, Send, User, Award, ArrowRight } from 'lucide-react';
+
+const App = () => {
+  const [stage, setStage] = useState('intro'); // intro -> quiz -> survey -> success
+  const [userName, setUserName] = useState('');
+  const [score, setScore] = useState(0);
+  const [surveyData, setSurveyData] = useState({
+    date: new Date().toISOString().split('T')[0],
+    courseName: 'ISO 13485:2016 전문가 과정',
+    newLearnings: '',
+    reflections: '',
+    actionPlan: ''
+  });
+
+  // 1. 퀴즈 완료 후 점수 수신 (가정: 80점)
+  const handleQuizComplete = (finalScore) => {
+    setScore(finalScore);
+    setStage('survey');
+  };
+
+  // 2. 모든 데이터 제출
+  const handleSubmit = () => {
+    const finalPayload = {
+      userName,
+      score,
+      ...surveyData
+    };
+
+    if (window.google && window.google.script) {
+      google.script.run
+        .withSuccessHandler(() => setStage('success'))
+        .saveAllData(finalPayload);
+    } else {
+      console.log("로컬 테스트 데이터:", finalPayload);
+      setStage('success');
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-emerald-50 p-4 font-sans flex items-center justify-center">
+      <div className="max-w-md w-full bg-white rounded-3xl shadow-xl overflow-hidden border border-emerald-100">
+        
+        {/* Intro Stage: 사용자 식별 */}
+        {stage === 'intro' && (
+          <div className="p-8 text-center space-y-6">
+            <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto text-emerald-600">
+              <User size={40} />
+            </div>
+            <h1 className="text-2xl font-bold text-emerald-900 leading-tight">
+              교육 평가를 위해<br/>성함을 입력해주세요.
+            </h1>
+            <input 
+              type="text" 
+              placeholder="이름 입력"
+              className="w-full p-4 border-2 border-emerald-100 rounded-2xl focus:border-emerald-500 outline-none text-center text-xl font-bold"
+              value={userName}
+              onChange={(e) => setUserName(e.target.value)}
+            />
+            <button 
+              disabled={!userName.trim()}
+              onClick={() => setStage('quiz')}
+              className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 text-white font-bold py-4 rounded-2xl transition-all flex items-center justify-center gap-2"
+            >
+              교육 퀴즈 시작하기 <ArrowRight size={20} />
+            </button>
+          </div>
+        )}
+
+        {/* Quiz Stage: 간략화된 시뮬레이션 */}
+        {stage === 'quiz' && (
+          <div className="p-8 text-center space-y-6">
+            <div className="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto text-blue-600">
+              <ClipboardList size={40} />
+            </div>
+            <h2 className="text-xl font-bold text-slate-800">ISO 13485 규격 퀴즈</h2>
+            <p className="text-slate-500">퀴즈를 모두 푸신 후 만족도 조사가 이어집니다.</p>
+            {/* 실제 퀴즈 로직이 여기에 들어갑니다 */}
+            <button 
+              onClick={() => handleQuizComplete(100)} 
+              className="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold"
+            >
+              퀴즈 제출 완료 (예시: 100점)
+            </button>
+          </div>
+        )}
+
+        {/* Survey Stage */}
+        {stage === 'survey' && (
+          <div className="p-8 space-y-4">
+            <div className="flex items-center gap-2 text-emerald-700 font-bold mb-4">
+              <Award size={20} /> 점수: {score}점 확보!
+            </div>
+            <h2 className="text-lg font-bold text-emerald-900 mb-4 text-center">과정 만족도 조사</h2>
+            
+            <textarea 
+              placeholder="새롭게 알게 된 점" 
+              className="w-full p-4 border border-emerald-100 rounded-xl bg-emerald-50/30 min-h-[80px]"
+              onChange={(e) => setSurveyData({...surveyData, newLearnings: e.target.value})}
+            />
+            <textarea 
+              placeholder="소감" 
+              className="w-full p-4 border border-emerald-100 rounded-xl bg-emerald-50/30 min-h-[80px]"
+              onChange={(e) => setSurveyData({...surveyData, reflections: e.target.value})}
+            />
+            <textarea 
+              placeholder="꼭 적용하고 싶은 점" 
+              className="w-full p-4 border border-emerald-100 rounded-xl bg-emerald-50/30 min-h-[80px]"
+              onChange={(e) => setSurveyData({...surveyData, actionPlan: e.target.value})}
+            />
+            
+            <button 
+              onClick={handleSubmit}
+              className="w-full bg-emerald-600 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2"
+            >
+              최종 제출 및 저장 <Send size={18} />
+            </button>
+          </div>
+        )}
+
+        {/* Success Stage */}
+        {stage === 'success' && (
+          <div className="p-12 text-center space-y-4">
+            <CheckCircle size={64} className="text-emerald-500 mx-auto" />
+            <h2 className="text-2xl font-bold text-emerald-900">제출되었습니다!</h2>
+            <p className="text-emerald-700 font-medium italic">"다음 교육에 또 만나요~ 👋"</p>
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+};
+
+export default App;
